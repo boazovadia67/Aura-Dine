@@ -14,9 +14,8 @@ export default async function Home() {
         <span aria-hidden className="absolute -bottom-28 right-10 h-64 w-64 rounded-full bg-white/10" />
         <div className="relative mx-auto max-w-5xl px-4 pb-24 pt-10 sm:pb-28 sm:pt-14">
           <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">
-            הזמנת שולחן?
-            <br />
-            פשוט מדברים.
+            <span className="inline-block">מדברים.</span> <span className="inline-block">מזמינים.</span>{" "}
+            <span className="inline-block">מתיישבים.</span>
           </h1>
           <p className="mt-4 max-w-xl text-lg text-white/85">
             בחרו מסעדה ודברו עם העוזר הקולי שלה. בלי המתנה על הקו ובלי טפסים: בודקים זמינות, מזמינים, משנים או מבטלים.
