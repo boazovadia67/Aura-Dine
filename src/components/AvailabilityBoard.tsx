@@ -50,7 +50,7 @@ export function AvailabilityBoard({ data }: { data: AvailabilityOverview }) {
       </div>
 
       {/* day tabs */}
-      <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-2" role="tablist" aria-label="בחירת יום">
+      <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-2" role="group" aria-label="בחירת יום">
         {data.days.map((d, i) => {
           const n = counts[i];
           const selected = i === dayIdx;
@@ -60,8 +60,7 @@ export function AvailabilityBoard({ data }: { data: AvailabilityOverview }) {
             <button
               key={d.date}
               type="button"
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               onClick={() => setDayIdx(i)}
               className={`flex min-w-[84px] shrink-0 flex-col items-center rounded-xl px-3 py-2 text-sm transition ${
                 selected ? "bg-brand text-white shadow-md shadow-brand/30" : "bg-cream text-ink ring-1 ring-sand hover:ring-brand/40"

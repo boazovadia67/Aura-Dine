@@ -15,9 +15,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl" className={`${heebo.variable} ${baloo.variable}`}>
+    <html lang="he" dir="rtl" className={`${heebo.variable} ${baloo.variable}`} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col font-sans antialiased">
-        <a href="#main-content" className="skip-link">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-bold focus:text-ink focus:shadow-lg"
+        >
           דלג לתוכן הראשי
         </a>
         <header className="bg-brand text-white">
@@ -30,14 +33,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
           </div>
         </header>
-        <div id="main-content" tabIndex={-1} className="flex-1 outline-none">
+        <div id="main-content" tabIndex={-1} className="flex-1">
           {children}
         </div>
         <footer className="bg-brand-deep text-white/80">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm">
             <Logo size={26} onBrand uid="footer" />
             <span>הזמנת שולחן בשיחה קולית, בעברית.</span>
-            <Link href="/accessibility" className="underline">
+            <Link href="/accessibility" className="underline underline-offset-2 hover:text-white">
               הצהרת נגישות
             </Link>
           </div>

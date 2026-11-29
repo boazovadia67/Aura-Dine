@@ -1,99 +1,74 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// Accessibility toolbar (Israeli Standard 5568 / WCAG 2.0 AA helpers).
-// Preferences are applied as classes / a font-size on <html> and remembered in localStorage.
-
-type Prefs = {
-  size: number; // 0 = default, each step = +/-10%
-  contrast: boolean;
-  grayscale: boolean;
-  underline: boolean;
-  readable: boolean;
-  noMotion: boolean;
-  bigCursor: boolean;
-};
-
-const DEFAULTS: Prefs = { size: 0, contrast: false, grayscale: false, underline: false, readable: false, noMotion: false, bigCursor: false };
 const STORAGE_KEY = "aura-a11y";
-const MIN_SIZE = -1;
-const MAX_SIZE = 4;
 
-const TOGGLES: { key: Exclude<keyof Prefs, "size">; label: string }[] = [
-  { key: "contrast", label: "ניגודיות גבוהה" },
-  { key: "grayscale", label: "גווני אפור" },
-  { key: "underline", label: "הדגשת קישורים" },
-  { key: "readable", label: "גופן קריא" },
-  { key: "noMotion", label: "עצירת אנימציות" },
-  { key: "bigCursor", label: "סמן עכבר גדול" },
+type Toggle = "contrast" | "gray" | "links" | "font" | "motion" | "cursor";
+interface Settings {
+  text: number; // 0..3
+  toggles: Toggle[];
+}
+const DEFAULTS: Settings = { text: 0, toggles: [] };
+
+const TOGGLES: { id: Toggle; label: string }[] = [
+  { id: "contrast", label: "ניגודיות גבוהה" },
+  { id: "gray", label: "גווני אפור" },
+  { id: "links", label: "הדגשת קישורים" },
+  { id: "font", label: "גופן קריא" },
+  { id: "motion", label: "עצירת אנימציות" },
+  { id: "cursor", label: "סמן עכבר גדול" },
 ];
 
-function load(): Prefs {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
-  } catch {
-    // storage unavailable: fall back to defaults
-  }
-  return DEFAULTS;
+function apply(s: Settings) {
+  const el = document.documentElement;
+  [1, 2, 3].forEach((n) => el.classList.toggle(`a11y-text-${n}`, s.text === n));
+  TOGGLES.forEach((t) => el.classList.toggle(`a11y-${t.id}`, s.toggles.includes(t.id)));
 }
 
-function apply(p: Prefs) {
-  const root = document.documentElement;
-  root.style.fontSize = p.size === 0 ? "" : `${100 + p.size * 10}%`;
-  root.classList.toggle("a11y-contrast", p.contrast);
-  root.classList.toggle("a11y-grayscale", p.grayscale);
-  root.classList.toggle("a11y-underline", p.underline);
-  root.classList.toggle("a11y-readable", p.readable);
-  root.classList.toggle("a11y-no-motion", p.noMotion);
-  root.classList.toggle("a11y-big-cursor", p.bigCursor);
-}
-
+/** Floating accessibility button on the side of the site, with display adjustments and the statement link. */
 export function AccessibilityWidget() {
   const [open, setOpen] = useState(false);
-  const [prefs, setPrefs] = useState<Prefs>(DEFAULTS);
+  const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const loaded = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const saved = load();
-    setPrefs(saved);
-    apply(saved);
-  }, []);
-
-  const update = useCallback((next: Prefs) => {
-    setPrefs(next);
-    apply(next);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
-    }
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Settings | null;
+      if (saved) setSettings({ text: saved.text ?? 0, toggles: saved.toggles ?? [] });
+    } catch {}
+    loaded.current = true;
   }, []);
 
-  const close = useCallback(() => {
-    setOpen(false);
-    buttonRef.current?.focus();
-  }, []);
+  useEffect(() => {
+    apply(settings);
+    if (!loaded.current) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    } catch {}
+  }, [settings]);
 
-  // Escape closes the panel; focus moves into it when it opens.
   useEffect(() => {
     if (!open) return;
-    panelRef.current?.querySelector<HTMLElement>("button, a")?.focus();
+    panelRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, close]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  const btn =
-    "rounded-lg border border-brand-deep/30 bg-white px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  const toggle = (id: Toggle) =>
+    setSettings((s) => ({ ...s, toggles: s.toggles.includes(id) ? s.toggles.filter((t) => t !== id) : [...s.toggles, id] }));
 
   return (
-    <div className="a11y-widget fixed bottom-4 right-4 z-50" data-a11y-widget>
+    <div className="a11y-widget">
       <button
         ref={buttonRef}
         type="button"
@@ -101,63 +76,97 @@ export function AccessibilityWidget() {
         aria-expanded={open}
         aria-controls="a11y-panel"
         aria-label="תפריט נגישות"
-        className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-deep text-white shadow-lg ring-2 ring-white transition hover:bg-brand focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        title="נגישות"
+        className="fixed bottom-4 left-3 z-[60] flex h-12 w-12 items-center justify-center rounded-full bg-[#1d4ed8] text-white shadow-xl ring-2 ring-white hover:bg-[#1e40af] sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2"
       >
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="4.2" r="2.2" />
-          <path d="M5 8.2c0-.5.4-.9.9-.9h12.2c.5 0 .9.4.9.9s-.4.9-.9.9H14v3.1l2.3 7.6a.9.9 0 1 1-1.7.5L12.7 14h-1.4l-1.9 6.3a.9.9 0 1 1-1.7-.5L10 12.2V9.1H5.9c-.5 0-.9-.4-.9-.9Z" />
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <circle cx="12" cy="4" r="2" />
+          <path d="M3.5 7.5a1 1 0 0 1 1.2-.7l3.6.9a16 16 0 0 0 7.4 0l3.6-.9a1 1 0 1 1 .5 1.9l-4.3 1.1v3.5l1.9 6.4a1 1 0 0 1-1.9.6L13.6 15h-3.2l-1.9 5.3a1 1 0 0 1-1.9-.6l1.9-6.4V9.8L4.2 8.7a1 1 0 0 1-.7-1.2z" />
         </svg>
       </button>
 
       {open && (
         <div
-          ref={panelRef}
           id="a11y-panel"
+          ref={panelRef}
+          tabIndex={-1}
           role="dialog"
-          aria-label="הגדרות נגישות"
-          className="absolute bottom-16 right-0 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-sand bg-white p-4 text-ink shadow-2xl"
+          aria-labelledby="a11y-title"
+          className="fixed bottom-20 left-3 z-[60] max-h-[75vh] w-72 overflow-y-auto rounded-2xl bg-white p-4 text-ink shadow-2xl ring-1 ring-sand sm:bottom-auto sm:left-[4.5rem] sm:top-1/2 sm:-translate-y-1/2"
         >
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold">נגישות</h2>
-            <button type="button" onClick={close} className={btn} aria-label="סגירת תפריט הנגישות">
-              סגירה
+            <h2 id="a11y-title" className="text-lg font-bold">
+              אפשרויות נגישות
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                buttonRef.current?.focus();
+              }}
+              aria-label="סגירת תפריט הנגישות"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-xl hover:bg-sand"
+            >
+              ×
             </button>
           </div>
 
-          <div className="mb-3 flex items-center gap-2" role="group" aria-label="גודל טקסט">
-            <button type="button" className={btn} disabled={prefs.size <= MIN_SIZE} onClick={() => update({ ...prefs, size: prefs.size - 1 })} aria-label="הקטנת טקסט">
-              א-
-            </button>
-            <span className="flex-1 text-center text-sm" aria-live="polite">
-              גודל טקסט: {100 + prefs.size * 10}%
-            </span>
-            <button type="button" className={btn} disabled={prefs.size >= MAX_SIZE} onClick={() => update({ ...prefs, size: prefs.size + 1 })} aria-label="הגדלת טקסט">
-              א+
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            {TOGGLES.map((t) => (
+          <div className="mb-3 rounded-xl border border-sand p-3">
+            <p className="mb-2 text-sm font-semibold">גודל טקסט</p>
+            <div className="flex items-center justify-between gap-2">
               <button
-                key={t.key}
                 type="button"
-                aria-pressed={prefs[t.key]}
-                onClick={() => update({ ...prefs, [t.key]: !prefs[t.key] })}
-                className={`${btn} ${prefs[t.key] ? "!bg-brand-deep !text-white" : ""}`}
+                onClick={() => setSettings((s) => ({ ...s, text: Math.max(0, s.text - 1) }))}
+                disabled={settings.text === 0}
+                aria-label="הקטנת טקסט"
+                className="h-9 w-12 rounded-lg border border-sand font-bold hover:bg-sand disabled:opacity-40"
               >
-                {t.label}
+                א−
               </button>
-            ))}
+              <span aria-live="polite" className="text-sm">
+                {[100, 112, 125, 150][settings.text]}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setSettings((s) => ({ ...s, text: Math.min(3, s.text + 1) }))}
+                disabled={settings.text === 3}
+                aria-label="הגדלת טקסט"
+                className="h-9 w-12 rounded-lg border border-sand font-bold hover:bg-sand disabled:opacity-40"
+              >
+                א+
+              </button>
+            </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 text-sm">
-            <button type="button" className={btn} onClick={() => update(DEFAULTS)}>
-              איפוס הגדרות
-            </button>
-            <Link href="/accessibility" className="font-medium text-brand-deep underline" onClick={() => setOpen(false)}>
-              הצהרת נגישות
-            </Link>
-          </div>
+          <ul className="space-y-1.5">
+            {TOGGLES.map((t) => {
+              const on = settings.toggles.includes(t.id);
+              return (
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggle(t.id)}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-sm font-medium ${on ? "border-brand bg-brand text-white" : "border-sand hover:bg-sand"}`}
+                  >
+                    <span>{t.label}</span>
+                    <span aria-hidden>{on ? "✓" : ""}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <button
+            type="button"
+            onClick={() => setSettings(DEFAULTS)}
+            className="mt-3 w-full rounded-xl border border-sand px-3 py-2 text-sm hover:bg-sand"
+          >
+            איפוס הגדרות
+          </button>
+          <Link href="/accessibility" onClick={() => setOpen(false)} className="mt-3 block text-center text-sm font-semibold underline">
+            הצהרת נגישות
+          </Link>
         </div>
       )}
     </div>
