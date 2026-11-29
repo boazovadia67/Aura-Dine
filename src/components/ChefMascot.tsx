@@ -13,6 +13,7 @@ const PALETTE: Record<MascotVariant, Palette> = {
   asian: { jacket: "#b4202a", hatBand: "#b4202a" },
   russian: { jacket: "#ffffff", hatBand: "#c8102e" },
   bavarian: { jacket: "#ffffff", hatBand: "url(#bav-check)" },
+  yemenite: { jacket: "#ffffff", hatBand: "#1f1a24" },
   default: { jacket: "#ffffff", hatBand: "#7c3aed" },
 };
 
@@ -20,6 +21,7 @@ const PALETTE: Record<MascotVariant, Palette> = {
 export function ChefMascot({ variant }: { variant: MascotVariant }) {
   const { greeting, label } = MASCOT_TEXT[variant];
   const p = PALETTE[variant];
+  const skin = variant === "yemenite" ? "#a9714b" : SKIN;
 
   return (
     <div className="chef-wrap relative flex flex-col items-center" role="img" aria-label={label}>
@@ -44,7 +46,7 @@ export function ChefMascot({ variant }: { variant: MascotVariant }) {
           <g className="chef-wave">
             <path d="M92 112 L108 88" stroke={p.jacket} strokeWidth="13" strokeLinecap="round" />
             <path d="M92 112 L108 88" stroke="#00000014" strokeWidth="13" strokeLinecap="round" fill="none" />
-            <circle cx="110" cy="84" r="8" fill={SKIN} />
+            <circle cx="110" cy="84" r="8" fill={skin} />
           </g>
 
           {/* body */}
@@ -86,6 +88,15 @@ export function ChefMascot({ variant }: { variant: MascotVariant }) {
               <path d="M46 102 L78 102 L62 122 Z" fill="url(#bav-check)" stroke="#1f6fc5" strokeWidth="1" />
             </>
           )}
+          {variant === "yemenite" && (
+            <>
+              {/* dark collar and placket with gold embroidery */}
+              <path d="M48 102 L62 114 L76 102" fill="none" stroke="#1f1a24" strokeWidth="7" strokeLinejoin="round" />
+              <path d="M62 114 L62 150" stroke="#1f1a24" strokeWidth="9" />
+              <path d="M48 102 L62 114 L76 102" fill="none" stroke="#d9a62e" strokeWidth="2" strokeDasharray="3 3" />
+              <path d="M62 117 L62 150" stroke="#d9a62e" strokeWidth="3" strokeDasharray="3 4" />
+            </>
+          )}
           {variant === "default" && (
             <>
               <circle cx="62" cy="126" r="2.5" fill="#9aa0a6" />
@@ -94,22 +105,36 @@ export function ChefMascot({ variant }: { variant: MascotVariant }) {
           )}
 
           {/* neck + head */}
-          <rect x="54" y="92" width="16" height="14" rx="5" fill={SKIN} />
-          <circle cx="62" cy="68" r="30" fill={SKIN} stroke="#00000014" strokeWidth="1.5" />
+          <rect x="54" y="92" width="16" height="14" rx="5" fill={skin} />
+          <circle cx="62" cy="68" r="30" fill={skin} stroke="#00000014" strokeWidth="1.5" />
 
-          {/* chef hat */}
-          <g>
-            <circle cx="46" cy="30" r="13" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
-            <circle cx="62" cy="23" r="15" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
-            <circle cx="78" cy="30" r="13" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
-            <rect x="40" y="32" width="44" height="18" rx="4" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
-            <rect x="40" y="42" width="44" height="8" fill={p.hatBand} />
-          </g>
+          {variant === "yemenite" ? (
+            <g>
+              {/* white knitted "Na Nach Nachman" kippah with a pompom */}
+              <path d="M34 56 C34 24 90 24 90 56 Q62 44 34 56 Z" fill="#fff" stroke="#00000040" strokeWidth="1.5" />
+              <circle cx="62" cy="31" r="6" fill="#fff" stroke="#00000040" strokeWidth="1.5" />
+              <text x="62" y="45" textAnchor="middle" direction="rtl" textLength="44" lengthAdjust="spacingAndGlyphs" fontSize="8" fontWeight="800" fill="#1f1a24">
+                נ נח נחמ נחמן
+              </text>
+            </g>
+          ) : (
+            /* chef hat */
+            <g>
+              <circle cx="46" cy="30" r="13" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
+              <circle cx="62" cy="23" r="15" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
+              <circle cx="78" cy="30" r="13" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
+              <rect x="40" y="32" width="44" height="18" rx="4" fill="#fff" stroke="#00000022" strokeWidth="1.5" />
+              <rect x="40" y="42" width="44" height="8" fill={p.hatBand} />
+            </g>
+          )}
 
           {/* russian beard (under the mouth) */}
           {variant === "russian" && (
             <path d="M33 70 C33 108 91 108 91 70 C84 90 40 90 33 70 Z" fill="#c9792f" />
           )}
+
+          {/* yemenite short beard (under the mouth) */}
+          {variant === "yemenite" && <path d="M36 74 C38 112 86 112 88 74 C80 92 44 92 36 74 Z" fill={INK} />}
 
           {/* cheeks */}
           <circle cx="42" cy="78" r="5" fill="#f28b82" opacity="0.55" />
@@ -127,6 +152,23 @@ export function ChefMascot({ variant }: { variant: MascotVariant }) {
           {/* big smile */}
           <path d="M49 85 Q62 102 75 85 Z" fill="#7a1f1f" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
           <path d="M55 92 Q62 97 69 92 Q62 90 55 92 Z" fill="#e8737a" />
+
+          {variant === "yemenite" && (
+            <>
+              {/* long curled sidelocks, one on each side of the face */}
+              <g fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round">
+                <path d="M35 52 C27 57 41 62 33 67 C25 72 39 77 31 82 C23 87 37 92 29 97 C21 102 35 107 29 113" />
+                <path d="M89 52 C97 57 83 62 91 67 C99 72 85 77 93 82 C101 87 87 92 95 97 C103 102 89 107 95 113" />
+              </g>
+              {/* khat leaves held in the corner of the mouth */}
+              <path d="M72 88 Q80 92 90 90" fill="none" stroke="#4a6b23" strokeWidth="2" strokeLinecap="round" />
+              <g fill="#5b9a32" stroke="#35611b" strokeWidth="0.8">
+                <ellipse cx="82" cy="86" rx="6" ry="3" transform="rotate(-35 82 86)" />
+                <ellipse cx="84" cy="96" rx="6" ry="3" transform="rotate(38 84 96)" />
+                <ellipse cx="93" cy="89" rx="6.5" ry="3" transform="rotate(-8 93 89)" />
+              </g>
+            </>
+          )}
         </svg>
       </div>
       <div className="chef-shadow mt-0.5 h-2 w-16 rounded-full bg-ink/15" />
