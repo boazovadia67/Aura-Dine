@@ -127,3 +127,71 @@ body {
     animation: none;
   }
 }
+
+/* Accessibility: skip link, visible keyboard focus, and the toolbar's modes (see AccessibilityWidget) */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  inset-inline-start: 8px;
+  z-index: 100;
+  background: #fff;
+  color: var(--color-brand-deep);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 8px;
+}
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+html.a11y-grayscale body > *:not([data-a11y-widget]) {
+  filter: grayscale(1);
+}
+html.a11y-underline a {
+  text-decoration: underline !important;
+}
+html.a11y-readable body,
+html.a11y-readable body * {
+  font-family: Arial, "Segoe UI", sans-serif !important;
+  letter-spacing: 0.02em;
+}
+html.a11y-big-cursor,
+html.a11y-big-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M4 2l28 14-12 4-4 12z' fill='black' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 4 2, auto !important;
+}
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html.a11y-contrast body {
+  background: #000 !important;
+  color: #fff !important;
+}
+html.a11y-contrast body :where(*:not(img, svg, svg *)) {
+  background-color: #000 !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+html.a11y-contrast body a,
+html.a11y-contrast body a * {
+  color: #ffff00 !important;
+  text-decoration: underline !important;
+}
+html.a11y-contrast button,
+html.a11y-contrast input,
+html.a11y-contrast select,
+html.a11y-contrast textarea {
+  border: 2px solid #fff !important;
+}
+html.a11y-contrast :focus-visible {
+  outline-color: #ffff00 !important;
+}
