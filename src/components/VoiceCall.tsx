@@ -56,6 +56,8 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
   const sessionId = useRef<string | null>(null);
   const recognizer = useRef<Recognizer | null>(null);
   const speaker = useRef<Speaker | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
 
   const finish = useCallback(async (note?: string) => {
     if (!active.current && !sessionId.current) return;
@@ -190,6 +192,18 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
   const close = () => {
     setOpen(false);
     setPhase("idle");
+    startRef.current?.focus();
+  };
+
+  // keyboard users: move focus into the call window, and let Escape end the call or close it
+  useEffect(() => {
+    if (open) dialogRef.current?.focus();
+  }, [open]);
+
+  const onDialogKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "Escape" || phase === "ending") return;
+    if (active.current) void finish();
+    else close();
   };
 
   const inCall = phase === "connecting" || phase === "listening" || phase === "thinking" || phase === "speaking" || phase === "mic";
@@ -197,6 +211,7 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
   return (
     <>
       <button
+        ref={startRef}
         type="button"
         onClick={start}
         className={`mt-8 flex w-full items-center justify-center gap-3 rounded-2xl px-6 py-5 text-xl font-bold shadow-lg transition sm:inline-flex sm:w-auto ${onBrand ? "bg-white text-brand hover:bg-brand-soft" : "bg-accent text-white hover:bg-accent-dark"}`}
@@ -206,7 +221,7 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep px-6 text-cream" role="dialog" aria-modal="true" aria-label={`שיחה עם ${restaurantName}`}>
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep px-6 text-cream" ref={dialogRef} tabIndex={-1} onKeyDown={onDialogKey} role="dialog" aria-modal="true" aria-label={`שיחה עם ${restaurantName}`}>
           <h2 className="mb-12 text-center text-2xl font-semibold">{restaurantName}</h2>
 
           {(inCall || phase === "ending") && (

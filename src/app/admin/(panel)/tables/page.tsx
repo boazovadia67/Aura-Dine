@@ -48,9 +48,9 @@ export default async function TablesPage() {
       <section>
         <h2 className="mb-4 text-xl font-semibold">הוספת שולחן</h2>
         <ActionForm action={addTableAction} submitLabel="הוספה">
-          <input name="label" required placeholder="שם השולחן, למשל T7" className={inputCls} />
-          <input name="seats" type="number" min={1} max={30} required placeholder="מספר מקומות" className={inputCls} />
-          <select name="area" className={inputCls} defaultValue="INSIDE">
+          <input name="label" required aria-label="שם השולחן" placeholder="שם השולחן, למשל T7" className={inputCls} />
+          <input name="seats" type="number" aria-label="מספר מקומות" min={1} max={30} required placeholder="מספר מקומות" className={inputCls} />
+          <select name="area" aria-label="אזור: פנים או חוץ" className={inputCls} defaultValue="INSIDE">
             <option value="INSIDE">פנים</option>
             <option value="OUTSIDE">חוץ</option>
           </select>
