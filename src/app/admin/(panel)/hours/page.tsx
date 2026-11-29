@@ -24,8 +24,8 @@ export default async function HoursPage() {
               return (
                 <div key={d} className="grid grid-cols-[70px_1fr_1fr_auto] items-center gap-2">
                   <span className="text-sm font-medium">{name}</span>
-                  <input name={`open_${d}`} type="time" defaultValue={h?.open ?? "12:00"} className={inputCls} dir="ltr" />
-                  <input name={`close_${d}`} type="time" defaultValue={h?.close === "24:00" ? "00:00" : (h?.close ?? "23:00")} className={inputCls} dir="ltr" />
+                  <input name={`open_${d}`} aria-label={`שעת פתיחה ביום ${name}`} type="time" defaultValue={h?.open ?? "12:00"} className={inputCls} dir="ltr" />
+                  <input name={`close_${d}`} aria-label={`שעת סגירה ביום ${name}`} type="time" defaultValue={h?.close === "24:00" ? "00:00" : (h?.close ?? "23:00")} className={inputCls} dir="ltr" />
                   <label className="flex items-center gap-1 text-sm">
                     <input name={`closed_${d}`} type="checkbox" defaultChecked={h?.closed ?? false} /> סגור
                   </label>
@@ -40,7 +40,7 @@ export default async function HoursPage() {
       <section>
         <h2 className="mb-4 text-xl font-semibold">חריגים לתאריך מסוים</h2>
         <ActionForm action={addExceptionAction} submitLabel="שמירת חריג">
-          <input name="date" type="date" min={today} required className={inputCls} />
+          <input name="date" type="date" aria-label="תאריך החריג" min={today} required className={inputCls} />
           <label className="flex items-center gap-2 text-sm">
             <input name="closed" type="checkbox" defaultChecked /> סגור כל היום
           </label>
@@ -48,7 +48,7 @@ export default async function HoursPage() {
             <input name="open" type="time" className={inputCls} dir="ltr" aria-label="פתיחה" />
             <input name="close" type="time" className={inputCls} dir="ltr" aria-label="סגירה" />
           </div>
-          <input name="note" placeholder="הערה, למשל ערב חג" className={inputCls} />
+          <input name="note" aria-label="הערה" placeholder="הערה, למשל ערב חג" className={inputCls} />
         </ActionForm>
 
         <ul className="mt-6 space-y-2">

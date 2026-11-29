@@ -32,7 +32,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           →
         </Link>
         <form className="flex items-center gap-2">
-          <input type="date" name="date" defaultValue={date} className="rounded-lg border border-sand bg-white px-3 py-1.5" />
+          <input type="date" name="date" aria-label="בחירת תאריך להצגה" defaultValue={date} className="rounded-lg border border-sand bg-white px-3 py-1.5" />
           <button className="rounded-lg border border-sand px-3 py-1.5 hover:bg-sand">הצג</button>
         </form>
         <Link href={`/admin?date=${addDays(date, 1)}`} className="rounded-lg border border-sand px-3 py-1.5 hover:bg-sand" aria-label="היום הבא">
