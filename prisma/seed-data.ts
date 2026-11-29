@@ -215,6 +215,64 @@ export const BAVARIAN_HOURS = [
   { weekday: 6, closed: false, open: "12:00", close: "23:30" },
 ];
 
+// Fifth demo restaurant: vegetarian, kosher, closed on Saturday (Shabbat).
+export const VEGETARIAN_MANAGER_EMAIL = "admin-veggie";
+export const VEGETARIAN_MANAGER_PASSWORD = "admin-veggie";
+
+export const VEGETARIAN_TABLES = [
+  { label: "V1", seats: 2, area: "INSIDE" },
+  { label: "V2", seats: 2, area: "INSIDE" },
+  { label: "V3", seats: 4, area: "INSIDE" },
+  { label: "V4", seats: 4, area: "INSIDE" },
+  { label: "V5", seats: 6, area: "INSIDE" },
+  { label: "V6", seats: 8, area: "INSIDE" },
+  { label: "P1", seats: 2, area: "OUTSIDE" },
+  { label: "P2", seats: 4, area: "OUTSIDE" },
+];
+
+export const VEGETARIAN_HOURS = [
+  { weekday: 0, closed: false, open: "12:00", close: "22:30" },
+  { weekday: 1, closed: false, open: "12:00", close: "22:30" },
+  { weekday: 2, closed: false, open: "12:00", close: "22:30" },
+  { weekday: 3, closed: false, open: "12:00", close: "22:30" },
+  { weekday: 4, closed: false, open: "12:00", close: "23:00" },
+  { weekday: 5, closed: false, open: "09:00", close: "15:00" },
+  { weekday: 6, closed: true, open: "12:00", close: "22:30" },
+];
+
+export async function seedVegetarian(prisma: PrismaClient) {
+  const restaurant = await prisma.restaurant.create({
+    data: {
+      slug: "green-leaf-kitchen",
+      name: "Green Leaf Kitchen",
+      imageUrl: "/restaurants/green-leaf-kitchen.jpg",
+      imagePosition: "center 45%", // portrait top-down photo: keep the dishes in the wide crop
+      cuisine: "צמחוני",
+      city: "תל אביב",
+      kosher: "כשר",
+      address: "רחוב שינקין 24, תל אביב",
+      parking: "חניון גן העיר, כארבע דקות הליכה. אין חניה פרטית למסעדה.",
+      phone: "03-5550002",
+      menuUrl: "https://example.com/green-leaf-kitchen/menu",
+      seatingMinutes: 90,
+      bookingDaysAhead: 14,
+      cancelCutoffMinutes: 120,
+      cancellationPolicyText: "ניתן לבטל או לשנות הזמנה עד שעתיים לפני מועד ההגעה.",
+      personaStyle: "warm",
+      tables: { create: VEGETARIAN_TABLES },
+      weeklyHours: { create: VEGETARIAN_HOURS },
+    },
+  });
+  await prisma.managerAccount.create({
+    data: {
+      restaurantId: restaurant.id,
+      email: VEGETARIAN_MANAGER_EMAIL,
+      passwordHash: await bcrypt.hash(VEGETARIAN_MANAGER_PASSWORD, 10),
+    },
+  });
+  return restaurant;
+}
+
 export async function seedBavarian(prisma: PrismaClient) {
   const restaurant = await prisma.restaurant.create({
     data: {
