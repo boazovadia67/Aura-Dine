@@ -273,6 +273,62 @@ export async function seedVegetarian(prisma: PrismaClient) {
   return restaurant;
 }
 
+// Sixth demo restaurant: Yemenite home-style food in Kerem HaTeimanim, kosher, closed on Saturday (Shabbat).
+export const YEMENITE_MANAGER_EMAIL = "admin-yemen";
+export const YEMENITE_MANAGER_PASSWORD = "admin-yemen";
+
+export const YEMENITE_TABLES = [
+  { label: "Y1", seats: 2, area: "INSIDE" },
+  { label: "Y2", seats: 2, area: "INSIDE" },
+  { label: "Y3", seats: 4, area: "INSIDE" },
+  { label: "Y4", seats: 4, area: "INSIDE" },
+  { label: "Y5", seats: 8, area: "INSIDE" },
+  { label: "S1", seats: 2, area: "OUTSIDE" },
+  { label: "S2", seats: 4, area: "OUTSIDE" },
+];
+
+export const YEMENITE_HOURS = [
+  { weekday: 0, closed: false, open: "11:00", close: "22:00" },
+  { weekday: 1, closed: false, open: "11:00", close: "22:00" },
+  { weekday: 2, closed: false, open: "11:00", close: "22:00" },
+  { weekday: 3, closed: false, open: "11:00", close: "22:00" },
+  { weekday: 4, closed: false, open: "11:00", close: "23:00" },
+  { weekday: 5, closed: false, open: "09:00", close: "14:00" },
+  { weekday: 6, closed: true, open: "11:00", close: "22:00" },
+];
+
+export async function seedYemenite(prisma: PrismaClient) {
+  const restaurant = await prisma.restaurant.create({
+    data: {
+      slug: "mataamei-hakerem",
+      name: "מטעמי אבא שמעון",
+      imageUrl: "/restaurants/mataamei-hakerem.svg",
+      cuisine: "תימני עממי",
+      city: "תל אביב",
+      kosher: "כשר",
+      address: "רחוב רבי מאיר 12, כרם התימנים, תל אביב",
+      parking: "חניון הכרמל, כארבע דקות הליכה. אין חניה פרטית למסעדה.",
+      phone: "03-5550003",
+      menuUrl: "https://example.com/mataamei-hakerem/menu",
+      seatingMinutes: 90,
+      bookingDaysAhead: 14,
+      cancelCutoffMinutes: 120,
+      cancellationPolicyText: "ניתן לבטל או לשנות הזמנה עד שעתיים לפני מועד ההגעה.",
+      personaStyle: "casual",
+      tables: { create: YEMENITE_TABLES },
+      weeklyHours: { create: YEMENITE_HOURS },
+    },
+  });
+  await prisma.managerAccount.create({
+    data: {
+      restaurantId: restaurant.id,
+      email: YEMENITE_MANAGER_EMAIL,
+      passwordHash: await bcrypt.hash(YEMENITE_MANAGER_PASSWORD, 10),
+    },
+  });
+  return restaurant;
+}
+
 export async function seedBavarian(prisma: PrismaClient) {
   const restaurant = await prisma.restaurant.create({
     data: {
