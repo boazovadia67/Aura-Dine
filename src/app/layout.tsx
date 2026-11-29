@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Baloo_2, Heebo } from "next/font/google";
 import Link from "next/link";
+import { AccessibilityMenu } from "@/components/AccessibilityMenu";
 import { Logo } from "@/components/Logo";
 import "./globals.css";
 
@@ -16,6 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="he" dir="rtl" className={`${heebo.variable} ${baloo.variable}`}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
+        <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:right-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-brand">
+          דילוג לתוכן
+        </a>
         <header className="bg-brand text-white">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
             <Link href="/" aria-label="Aura Dine, דף הבית">
@@ -26,13 +30,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
           </div>
         </header>
-        <div className="flex-1">{children}</div>
+        <div id="content" tabIndex={-1} className="flex-1">
+          {children}
+        </div>
         <footer className="bg-brand-deep text-white/80">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm">
             <Logo size={26} onBrand uid="footer" />
             <span>הזמנת שולחן בשיחה קולית, בעברית.</span>
+            <Link href="/accessibility" className="font-medium underline">
+              הצהרת נגישות
+            </Link>
           </div>
         </footer>
+        <AccessibilityMenu />
       </body>
     </html>
   );

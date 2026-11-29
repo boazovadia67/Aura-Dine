@@ -22,6 +22,46 @@ body {
   color: var(--color-ink);
 }
 
+/* Accessibility: keyboard focus ring and the adjustments set by AccessibilityMenu */
+:focus-visible {
+  outline: 3px solid var(--color-glow);
+  outline-offset: 2px;
+}
+html[data-a11y-text="1"] {
+  font-size: 112.5%;
+}
+html[data-a11y-text="2"] {
+  font-size: 125%;
+}
+html[data-a11y-text="3"] {
+  font-size: 150%;
+}
+html[data-a11y-contrast] {
+  --color-cream: #ffffff;
+  --color-sand: #1d1530;
+  --color-ink: #000000;
+  --color-muted: #1d1530;
+  --color-brand: #3b0a8c;
+  --color-brand-deep: #1e0547;
+  --color-brand-soft: #ffffff;
+  --color-accent: #3b0a8c;
+  --color-accent-dark: #1e0547;
+}
+html[data-a11y-links] a {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px;
+}
+html[data-a11y-font] * {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+html[data-a11y-motion] *,
+html[data-a11y-motion] *::before,
+html[data-a11y-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* Call animation */
 @keyframes aura-pulse {
   0% {
