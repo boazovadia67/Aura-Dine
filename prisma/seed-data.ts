@@ -105,7 +105,7 @@ export async function seedRussian(prisma: PrismaClient) {
   const restaurant = await prisma.restaurant.create({
     data: {
       slug: "aura-moskva",
-      name: "אאורה מוסקבה",
+      name: "בבושקה אקספרס",
       imageUrl: "/restaurants/aura-moskva.jpg",
       imagePosition: "center 80%", // show the laid table and velvet chairs
       cuisine: "רוסי",
