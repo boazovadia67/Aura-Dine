@@ -302,7 +302,7 @@ export async function seedYemenite(prisma: PrismaClient) {
     data: {
       slug: "mataamei-hakerem",
       name: "מטעמי אבא שמעון",
-      imageUrl: "/restaurants/mataamei-hakerem.svg",
+      imageUrl: "/restaurants/mataamei-hakerem.jpg",
       cuisine: "תימני עממי",
       city: "תל אביב",
       kosher: "כשר",
