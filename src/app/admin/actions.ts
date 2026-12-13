@@ -6,6 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { login, logout, requestPasswordReset, requireManager, resetPassword } from "@/lib/auth";
 import { cancelBooking, markNoShow } from "@/lib/booking/service";
+import { MAX_PHOTO_BYTES, deletePhotoByUrl, putRestaurantPhoto } from "@/lib/storage";
 import { isValidDate } from "@/lib/time";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -160,6 +161,24 @@ export async function saveSettingsAction(_s: FormState, fd: FormData): Promise<F
   });
   revalidatePath("/admin/settings");
   return { ok: "ההגדרות נשמרו." };
+}
+
+// ---------- photo ----------
+
+export async function uploadPhotoAction(_s: FormState, fd: FormData): Promise<FormState> {
+  const m = await requireManager();
+  const file = fd.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "בחרו קובץ תמונה." };
+  if (file.size > MAX_PHOTO_BYTES) return { error: "התמונה גדולה מ-4MB." };
+  const imageUrl = await putRestaurantPhoto(m.restaurantId, new Uint8Array(await file.arrayBuffer()));
+  if (!imageUrl) return { error: "אפשר להעלות רק JPG, PNG או WEBP." };
+  const before = await prisma.restaurant.findUniqueOrThrow({ where: { id: m.restaurantId }, select: { imageUrl: true, slug: true } });
+  await prisma.restaurant.update({ where: { id: m.restaurantId }, data: { imageUrl, imagePosition: "center" } });
+  await deletePhotoByUrl(before.imageUrl).catch((e) => console.error("Old photo not deleted", e));
+  revalidatePath("/");
+  revalidatePath(`/r/${before.slug}`);
+  revalidatePath("/admin/settings");
+  return { ok: "התמונה עודכנה." };
 }
 
 // ---------- callbacks ----------

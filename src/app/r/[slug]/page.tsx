@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { AvailabilityBoard } from "@/components/AvailabilityBoard";
 import { ChefMascot } from "@/components/ChefMascot";
+import { LiveAvailability } from "@/components/LiveAvailability";
+import { sealAvailability } from "@/lib/realtime";
 import { VoiceCall } from "@/components/VoiceCall";
 import { availabilityOverview } from "@/lib/booking/service";
 import { mascotFor } from "@/lib/mascot";
@@ -13,6 +15,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ slu
   const r = await getActiveRestaurant(slug);
   if (!r) notFound();
   const availability = await availabilityOverview(r.id, { days: 7 });
+  const live = await sealAvailability(r.id);
 
   return (
     <main className="pb-16">
@@ -66,6 +69,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ slu
         </div>
 
         <AvailabilityBoard data={availability} />
+        {live && <LiveAvailability url={live.url} slug={r.slug} sealed={live.sealed} />}
       </div>
     </main>
   );

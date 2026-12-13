@@ -1,7 +1,8 @@
 import "dotenv/config";
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  datasource: { url: env("DATABASE_URL") },
+  // Schema changes need a direct (unpooled) connection; the app itself uses the pooled DATABASE_URL.
+  datasource: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "" },
 });
