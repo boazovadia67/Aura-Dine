@@ -7,3 +7,5 @@ dev.db
 dev.db-journal
 test.db*
 src/generated/
+.neon
+.env.local

@@ -9,7 +9,9 @@
 ```bash
 npm install
 cp .env.example .env        # ומלאו ANTHROPIC_API_KEY ו-SESSION_SECRET
-npm run setup               # prisma generate + יצירת מסד SQLite + נתוני פיילוט
+npx neon@latest link        # קישור לפרויקט Neon
+npx neon@latest env pull    # משתני מסד הנתונים, האחסון ו-Realtime
+npm run setup               # prisma generate + יצירת הטבלאות + נתוני פיילוט
 npm run dev                 # http://localhost:3000
 ```
 
@@ -27,7 +29,9 @@ npm run dev                 # http://localhost:3000
 | דיבור ← טקסט | Web Speech API בדפדפן (`he-IL`), `src/lib/voice/stt.ts` |
 | שיחה ופעולות | Claude (`claude-opus-5-5`, effort נמוך לזמן תגובה קצר) עם כלים, `src/lib/agent/*` |
 | טקסט ← דיבור | `speechSynthesis` בדפדפן, `src/lib/voice/tts.ts` |
-| מערכת הזמנות | Next.js API + Prisma + SQLite. הסכמה מתאימה גם ל-Postgres |
+| מערכת הזמנות | Next.js API + Prisma + Postgres ‏(Neon) |
+| תמונות מסעדה | Neon Object Storage, העלאה מממשק הניהול ← הגדרות |
+| לוח מקומות פנויים | מתעדכן בזמן אמת עם Neon Realtime |
 | SMS | ממשק `SmsProvider` עם מימוש מדומה, `src/lib/sms/*` |
 
 שכבות הדיבור ו-SMS מוסתרות מאחורי ממשקים קטנים, כך שאפשר להחליף אותן בהמשך ב-Azure, Google, ElevenLabs או Twilio.
@@ -59,5 +63,5 @@ npm run dev                 # http://localhost:3000
 
 ## English summary
 Hebrew voice table-booking MVP for a single pilot restaurant.
-- **Stack:** Next.js 16 + TypeScript + Tailwind; Prisma 7 + SQLite; Claude (`claude-opus-5-5`) with tool use for the conversation; browser Web Speech API for STT and TTS; SMS is mocked.
+- **Stack:** Next.js 16 + TypeScript + Tailwind; Prisma 7 + Neon Postgres, Object Storage and Realtime; Claude (`claude-opus-5-5`) with tool use for the conversation; browser Web Speech API for STT and TTS; SMS is mocked.
 - **Setup:** `npm install`, copy `.env.example` to `.env`, then `npm run setup` and `npm run dev`. Use Chrome or Edge with a microphone. Run the tests with `npm test`.

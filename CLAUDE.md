@@ -7,11 +7,13 @@ Hebrew voice table-booking platform. The MVP covers one pilot restaurant: a cust
 Node.js is installed at `C:\Program Files\nodejs`; add it to PATH in a new shell if `node` is not found.
 
 ```bash
-npm run setup       # prisma generate + create SQLite DB + seed pilot data
+neon env pull       # fill .env with the linked branch's variables
+npm run setup       # prisma generate + push schema + seed (wipes existing rows)
 npm run dev         # http://localhost:3000
-npm test            # vitest (engine, service, agent, auth)
+npm test            # vitest (engine, service, agent, auth); needs TEST_DATABASE_URL
 npm run typecheck   # tsc --noEmit
 npm run db:seed     # re-seed dev data (wipes existing rows)
+neon deploy         # apply neon.ts (services, bucket, Realtime origins)
 ```
 
 Run `npm test` and `npm run typecheck` before every commit.
@@ -25,7 +27,9 @@ Run `npm test` and `npm run typecheck` before every commit.
 - `src/lib/sms/`: `SmsProvider` interface; the only implementation is a mock that writes to `SmsLog`.
 - `src/lib/auth.ts`: manager login (email + password, signed cookie) and email-OTP password reset.
 - `src/app/`: public pages (`/`, `/r/[slug]`), call API (`/api/call/*`), manager admin (`/admin/*`).
-- `prisma/schema.prisma`: data model. Prisma 7 with the better-sqlite3 adapter; client is generated into `src/generated/` (gitignored, created by `npm run db:generate`).
+- `prisma/schema.prisma`: data model. Prisma 7 on Neon Postgres with the `pg` adapter (pooled `DATABASE_URL` at runtime, `DATABASE_URL_UNPOOLED` for schema pushes); client is generated into `src/generated/` (gitignored, created by `npm run db:generate`).
+- `src/lib/storage.ts`: manager-uploaded restaurant photos in the private Neon bucket `uploads`, served by `src/app/media/[...key]`.
+- `src/lib/realtime.ts` + `src/components/LiveAvailability.tsx`: Neon Realtime refreshes the public free-times board when slots change. The live query is public, so it must never select customer data.
 
 ## Rules that must not be broken
 
@@ -41,8 +45,8 @@ Run `npm test` and `npm run typecheck` before every commit.
 
 - All user-facing text is Hebrew and RTL (`<html lang="he" dir="rtl">`). Agent replies are spoken aloud: short sentences, no markdown.
 - The voice agent uses `claude-opus-5-5`, `effort: "low"`, and the server-side fallback beta. Do not send `thinking: disabled`, `budget_tokens`, or a forced `tool_choice` (all rejected by this model). Do not edit earlier messages in a stored conversation.
-- Enum-like DB fields are strings validated in TypeScript, to stay portable between SQLite and Postgres.
-- Prisma refuses `db push --force-reset` from an AI agent; tests delete and recreate `test.db` instead (`tests/global-setup.ts`).
+- Enum-like DB fields are strings validated in TypeScript.
+- Tests delete every row, so they run against a separate Neon branch (`TEST_DATABASE_URL`); `tests/global-setup.ts` refuses the app's own database. Prisma refuses `db push --force-reset` from an AI agent.
 - Secrets live in `.env` (gitignored). Never commit it or print key values. `.env.example` lists the variables.
 
 ## Git workflow

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { requireManager } from "@/lib/auth";
 import { ActionForm, inputCls } from "@/components/admin/Form";
-import { saveSettingsAction } from "../../actions";
+import { saveSettingsAction, uploadPhotoAction } from "../../actions";
 
 export default async function SettingsPage() {
   const m = await requireManager();
@@ -53,6 +53,16 @@ export default async function SettingsPage() {
             <br />
             <span className="text-muted">כבוי לפי האפיון (סעיף 11): מחוץ לשעות הפעילות העוזר מוסר את השעות ואוסף פרטים לחזרה.</span>
           </span>
+        </label>
+      </ActionForm>
+
+      <h2 className="mb-4 mt-10 text-xl font-semibold">תמונת המסעדה</h2>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={r.imageUrl} alt={r.name} className="mb-4 aspect-[16/10] w-full rounded-lg object-cover ring-1 ring-sand" />
+      <ActionForm action={uploadPhotoAction} submitLabel="העלאת תמונה">
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">קובץ תמונה (JPG, PNG או WEBP, עד 4MB)</span>
+          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required className={inputCls} />
         </label>
       </ActionForm>
     </section>
