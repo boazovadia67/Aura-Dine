@@ -6,6 +6,10 @@ next-env.d.ts
 dev.db
 dev.db-journal
 test.db*
-src/generated/
+**/src/generated/
 .neon
 .env.local
+deploytest.db*
+# written by next dev
+backend/AGENTS.md
+frontend/AGENTS.md

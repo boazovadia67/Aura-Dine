@@ -7,16 +7,17 @@
 דרישות: Node.js 20 ומעלה, ודפדפן **Chrome** או **Edge** עם מיקרופון. ב-Edge יש קולות עבריים טבעיים, ולכן הוא מומלץ.
 
 ```bash
-npm install
-cp .env.example .env        # ומלאו ANTHROPIC_API_KEY ו-SESSION_SECRET
+cp backend/.env.example backend/.env   # ומלאו ANTHROPIC_API_KEY ו-SESSION_SECRET
+cd backend
 npx neon@latest link        # קישור לפרויקט Neon
 npx neon@latest env pull    # משתני מסד הנתונים, האחסון ו-Realtime
+cd ..
 npm run setup               # prisma generate + יצירת הטבלאות + נתוני פיילוט
 npm run dev                 # http://localhost:3000
 ```
 
 - עמוד המסעדה: http://localhost:3000/r/aura-trattoria
-- ממשק ניהול: http://localhost:3000/admin. פרטי ההתחברות לסביבת הפיתוח נמצאים ב-`prisma/seed-data.ts`.
+- ממשק ניהול: http://localhost:3000/admin. פרטי ההתחברות לסביבת הפיתוח נמצאים ב-`backend/prisma/seed-data.ts`.
 - איפוס סיסמה: הקוד "נשלח" למסוף השרת ולטבלת `EmailLog`.
 - הודעות SMS: נשמרות בטבלת `SmsLog` ומוצגות בממשק הניהול ("SMS ובקשות חזרה").
 
@@ -49,11 +50,11 @@ npm run dev                 # http://localhost:3000
 | החלטה | ערך זמני | איפה משנים |
 |---|---|---|
 | משך ישיבה | 90 דקות | ממשק ניהול ← הגדרות |
-| בקשות הבהרה לפני העברה | 2 | `src/lib/agent/prompt.ts` |
-| תוקף קוד איפוס / ניסיונות | 15 דקות / 5 | `src/lib/auth.ts` |
-| נעילת התחברות | 5 כישלונות / 15 דקות (בזיכרון) | `src/lib/auth.ts` |
+| בקשות הבהרה לפני העברה | 2 | `backend/src/lib/agent/prompt.ts` |
+| תוקף קוד איפוס / ניסיונות | 15 דקות / 5 | `backend/src/lib/auth.ts` |
+| נעילת התחברות | 5 כישלונות / 15 דקות (בזיכרון) | `backend/src/lib/auth.ts` |
 | מדיניות ביטולים (פיילוט) | עד שעתיים לפני ההגעה | ממשק ניהול ← הגדרות |
-| ניתוק באמצע שיחה | הסשן נסגר (sendBeacon), ומה שנשמר נשמר. אישור מוצג רק לפי מסד הנתונים | `src/components/VoiceCall.tsx` |
+| ניתוק באמצע שיחה | הסשן נסגר (sendBeacon), ומה שנשמר נשמר. אישור מוצג רק לפי מסד הנתונים | `frontend/src/components/VoiceCall.tsx` |
 | הקלטות ותמלול פנימי | אין הקלטת קול. היסטוריית הטקסט של השיחה נשמרת ב-`CallSession`, ונדרשת מדיניות שמירה | — |
 
 ## מחוץ ל-MVP
@@ -64,4 +65,8 @@ npm run dev                 # http://localhost:3000
 ## English summary
 Hebrew voice table-booking MVP for a single pilot restaurant.
 - **Stack:** Next.js 16 + TypeScript + Tailwind; Prisma 7 + Neon Postgres, Object Storage and Realtime; Claude (`claude-opus-5-5`) with tool use for the conversation; browser Web Speech API for STT and TTS; SMS is mocked.
-- **Setup:** `npm install`, copy `.env.example` to `.env`, then `npm run setup` and `npm run dev`. Use Chrome or Edge with a microphone. Run the tests with `npm test`.
+- **Setup:** copy `backend/.env.example` to `backend/.env`, then `npm run setup` and `npm run dev`. Use Chrome or Edge with a microphone. Run the tests with `npm test`.
+
+## Structure / מבנה
+
+`backend/` (API, database, voice agent; port 3001) and `frontend/` (pages; port 3000) are separate apps and separate Railway services. The frontend reaches the backend through `BACKEND_URL`.
