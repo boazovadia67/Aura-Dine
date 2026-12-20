@@ -7,6 +7,7 @@ import {
   RUSSIAN_MANAGER_EMAIL,
   VEGETARIAN_MANAGER_EMAIL,
   YEMENITE_MANAGER_EMAIL,
+  EXTRA_RESTAURANTS,
   resetDatabase,
   seedAll,
 } from "./seed-data";
@@ -16,7 +17,7 @@ async function main() {
   const seeded = await seedAll(prisma);
   console.log(`Seeded ${seeded.map((r) => `"${r.name}" (/r/${r.slug})`).join(", ")}.`);
   console.log(
-    `Manager logins: ${[PILOT_MANAGER_EMAIL, ASIAN_MANAGER_EMAIL, RUSSIAN_MANAGER_EMAIL, BAVARIAN_MANAGER_EMAIL, VEGETARIAN_MANAGER_EMAIL, YEMENITE_MANAGER_EMAIL].join(", ")} (password in prisma/seed-data.ts)`,
+    `Manager logins: ${[PILOT_MANAGER_EMAIL, ASIAN_MANAGER_EMAIL, RUSSIAN_MANAGER_EMAIL, BAVARIAN_MANAGER_EMAIL, VEGETARIAN_MANAGER_EMAIL, YEMENITE_MANAGER_EMAIL, ...EXTRA_RESTAURANTS.map((r) => r.manager)].join(", ")} (password in prisma/seed-data.ts)`,
   );
 }
 

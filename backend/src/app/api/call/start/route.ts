@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { realtimeEnabled } from "@/lib/agent/realtime";
 import { greetingFor } from "@/lib/agent/prompt";
 
 const Body = z.object({ slug: z.string().min(1).max(100) });
@@ -17,5 +18,6 @@ export async function POST(req: Request) {
     sessionId: session.id,
     restaurantName: restaurant.name,
     greeting: greetingFor(restaurant.name),
+    mode: realtimeEnabled() ? "realtime" : "browser",
   });
 }
