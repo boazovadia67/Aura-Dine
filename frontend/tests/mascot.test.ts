@@ -14,7 +14,13 @@ describe("mascotFor", () => {
     expect(mascotFor({ slug: "new-place", cuisine: "סיני" })).toBe("asian");
     expect(mascotFor({ slug: "new-place", cuisine: "בשרים" })).toBe("default");
   });
+  it("picks a chef for the newer cuisines", () => {
+    expect(mascotFor({ slug: "casa-luna", cuisine: "מקסיקני" })).toBe("mexican");
+    expect(mascotFor({ slug: "saffron-house", cuisine: "הודי" })).toBe("indian");
+    expect(mascotFor({ slug: "taverna-thalassa", cuisine: "יווני" })).toBe("greek");
+    expect(mascotFor({ slug: "supra-tbilisi", cuisine: "גאורגי" })).toBe("georgian");
+  });
   it("has text for every variant", () => {
-    for (const v of ["italian", "asian", "russian", "bavarian", "yemenite", "default"] as const) expect(MASCOT_TEXT[v].label).toBeTruthy();
+    for (const v of Object.keys(MASCOT_TEXT) as (keyof typeof MASCOT_TEXT)[]) expect(MASCOT_TEXT[v].label).toBeTruthy();
   });
 });

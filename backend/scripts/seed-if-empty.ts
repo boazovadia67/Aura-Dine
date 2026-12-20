@@ -3,11 +3,14 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { prisma } from "../src/lib/db";
-import { seedAll } from "../prisma/seed-data";
+import { seedAll, seedExtra } from "../prisma/seed-data";
 
 if ((await prisma.restaurant.count()) === 0) {
   await seedAll(prisma);
   console.log("Seeded the demo restaurants into an empty database.");
+} else {
+  const added = await seedExtra(prisma);
+  if (added.length) console.log(`Added demo restaurants: ${added.map((r) => r.slug).join(", ")}.`);
 }
 
 // The demo manager passwords equal the usernames and are public in the repository, so a deployed site replaces them.
