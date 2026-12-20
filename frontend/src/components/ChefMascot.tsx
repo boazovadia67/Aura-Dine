@@ -14,6 +14,10 @@ const PALETTE: Record<MascotVariant, Palette> = {
   russian: { jacket: "#ffffff", hatBand: "#c8102e" },
   bavarian: { jacket: "#ffffff", hatBand: "url(#bav-check)" },
   yemenite: { jacket: "#ffffff", hatBand: "#1f1a24" },
+  mexican: { jacket: "#ffffff", hatBand: "#006847" },
+  indian: { jacket: "#ffffff", hatBand: "#e8871e" },
+  greek: { jacket: "#ffffff", hatBand: "#0d5eaf" },
+  georgian: { jacket: "#2b2230", hatBand: "#c8102e" },
   default: { jacket: "#ffffff", hatBand: "#7c3aed" },
 };
 
@@ -97,7 +101,7 @@ export function ChefMascot({ variant }: { variant: MascotVariant }) {
               <path d="M62 117 L62 150" stroke="#d9a62e" strokeWidth="3" strokeDasharray="3 4" />
             </>
           )}
-          {variant === "default" && (
+          {(variant === "default" || variant === "mexican" || variant === "indian" || variant === "greek" || variant === "georgian") && (
             <>
               <circle cx="62" cy="126" r="2.5" fill="#9aa0a6" />
               <circle cx="62" cy="138" r="2.5" fill="#9aa0a6" />
