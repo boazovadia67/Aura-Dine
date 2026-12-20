@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { connectRealtime, type RealtimeCall } from "@/lib/voice/realtime";
 import { createRecognizer, isSpeechRecognitionSupported, SttError, type Recognizer } from "@/lib/voice/stt";
 import { createSpeaker, type Speaker } from "@/lib/voice/tts";
 
@@ -56,12 +57,15 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
   const sessionId = useRef<string | null>(null);
   const recognizer = useRef<Recognizer | null>(null);
   const speaker = useRef<Speaker | null>(null);
+  const realtime = useRef<RealtimeCall | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
 
   const finish = useCallback(async (note?: string) => {
     if (!active.current && !sessionId.current) return;
     active.current = false;
+    realtime.current?.close();
+    realtime.current = null;
     recognizer.current?.abort();
     speaker.current?.cancel();
     setPhase("ending");
@@ -144,34 +148,52 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
     try {
       speechSynthesis.speak(new SpeechSynthesisUtterance(""));
     } catch {}
-    if (!isSpeechRecognitionSupported() || typeof speechSynthesis === "undefined") {
-      setPhase("unsupported");
-      return;
-    }
     setPhase("mic");
+    let microphone: MediaStream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
+      microphone = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setPhase("denied");
       return;
     }
     setPhase("connecting");
     try {
+      const s = await postJson<{ sessionId: string; greeting: string; mode?: "realtime" | "browser" }>("/api/call/start", { slug });
+      sessionId.current = s.sessionId;
+      active.current = true;
+      if (s.mode === "realtime") {
+        setNoHebrewVoice(false);
+        const call = await connectRealtime({
+          microphone,
+          // one attempt only: a second offer for the same session is refused
+          exchange: async (sdp) => (await postJson<{ sdp: string }>("/api/call/sdp", { sessionId: s.sessionId, sdp }, 0)).sdp,
+          onPhase: (p) => active.current && setPhase(p),
+          onEnd: () => void finish(),
+          onLost: () => void finish("השיחה נקטעה בגלל בעיית תקשורת."),
+        });
+        if (active.current && sessionId.current === s.sessionId) realtime.current = call;
+        else call.close(); // the user hung up while we were connecting
+        return;
+      }
+      // browser speech fallback (no OpenAI key on the server)
+      microphone.getTracks().forEach((t) => t.stop());
+      if (!isSpeechRecognitionSupported() || typeof speechSynthesis === "undefined") {
+        active.current = false;
+        setPhase("unsupported");
+        return;
+      }
       speaker.current ??= await createSpeaker();
       setNoHebrewVoice(!speaker.current.hasHebrewVoice());
       recognizer.current ??= createRecognizer("he-IL");
-      const s = await postJson<{ sessionId: string; greeting: string }>("/api/call/start", { slug });
-      sessionId.current = s.sessionId;
-      active.current = true;
       void conversation(s.greeting);
     } catch {
+      microphone.getTracks().forEach((t) => t.stop());
       active.current = false;
       setEndNote("לא הצלחנו להתחבר לעוזר כרגע. נסו שוב בעוד רגע.");
       setBookings([]);
       setPhase("ended");
     }
-  }, [conversation, slug]);
+  }, [conversation, finish, slug]);
 
   // If the tab is closed mid-call, still close the session server-side.
   useEffect(() => {
@@ -184,6 +206,7 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
     return () => {
       window.removeEventListener("pagehide", onHide);
       active.current = false;
+      realtime.current?.close();
       recognizer.current?.abort();
       speaker.current?.cancel();
     };

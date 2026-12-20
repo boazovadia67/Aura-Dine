@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { endRealtimeCall } from "@/lib/agent/realtime";
 import { prisma } from "@/lib/db";
 import { toPublic } from "@/lib/booking/service";
 
@@ -15,6 +16,7 @@ export async function POST(req: Request) {
 
   const session = await prisma.callSession.findUnique({ where: { id: parsed.data.sessionId } });
   if (!session) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  await endRealtimeCall(session.id); // hangs up the OpenAI side, if this was a realtime call
   if (session.status === "ACTIVE") {
     await prisma.callSession.update({ where: { id: session.id }, data: { status: "ENDED", endedAt: new Date() } });
   }
