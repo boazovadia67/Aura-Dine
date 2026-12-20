@@ -362,6 +362,109 @@ export async function seedBavarian(prisma: PrismaClient) {
   return restaurant;
 }
 
+// More demo restaurants, one per cuisine we did not have yet. Same login rule: username = password.
+const tables = (inside: number[], outside: number[]) => [
+  ...inside.map((seats, i) => ({ label: `T${i + 1}`, seats, area: "INSIDE" })),
+  ...outside.map((seats, i) => ({ label: `P${i + 1}`, seats, area: "OUTSIDE" })),
+];
+
+/** Same hours Sunday–Thursday; `friday` / `saturday` are [open, close], or null when closed. */
+const week = (open: string, close: string, friday: [string, string] | null, saturday: [string, string] | null) =>
+  [0, 1, 2, 3, 4, 5, 6].map((weekday) => {
+    const hours = weekday === 5 ? friday : weekday === 6 ? saturday : [open, close];
+    return { weekday, closed: !hours, open: hours?.[0] ?? open, close: hours?.[1] ?? close };
+  });
+
+export const EXTRA_RESTAURANTS = [
+  {
+    manager: "admin-mexico",
+    slug: "casa-luna",
+    name: "Casa Luna",
+    imageUrl: "/restaurants/casa-luna.svg",
+    cuisine: "מקסיקני",
+    city: "תל אביב",
+    kosher: "לא כשר",
+    address: "רחוב פלורנטין 18, תל אביב",
+    parking: "חניון פלורנטין, כשלוש דקות הליכה. אין חניה פרטית למסעדה.",
+    phone: "03-5550004",
+    seatingMinutes: 90,
+    personaStyle: "casual",
+    tables: tables([2, 2, 4, 4, 6, 8], [2, 4, 4]),
+    weeklyHours: week("17:00", "00:00", ["12:00", "17:00"], ["18:00", "00:00"]),
+  },
+  {
+    manager: "admin-india",
+    slug: "saffron-house",
+    name: "Saffron House",
+    imageUrl: "/restaurants/saffron-house.svg",
+    cuisine: "הודי",
+    city: "באר שבע",
+    kosher: "כשר",
+    address: "רחוב סמילנסקי 12, באר שבע",
+    parking: "חניה ציבורית בעיר העתיקה, כשתי דקות הליכה.",
+    phone: "08-5550000",
+    seatingMinutes: 90,
+    personaStyle: "warm",
+    tables: tables([2, 2, 4, 4, 6, 10], [4]),
+    weeklyHours: week("12:00", "22:30", ["11:00", "15:00"], null),
+  },
+  {
+    manager: "admin-greece",
+    slug: "taverna-thalassa",
+    name: "Taverna Thalassa",
+    imageUrl: "/restaurants/taverna-thalassa.svg",
+    cuisine: "יווני",
+    city: "אשדוד",
+    kosher: "לא כשר",
+    address: "רחוב שדרות מוריה 5, אשדוד",
+    parking: "חניון המרינה, כארבע דקות הליכה.",
+    phone: "08-5550001",
+    seatingMinutes: 120,
+    personaStyle: "warm",
+    tables: tables([2, 4, 4, 6, 8], [2, 2, 4, 6]),
+    weeklyHours: week("12:00", "23:30", ["12:00", "23:30"], ["12:00", "23:30"]),
+  },
+  {
+    manager: "admin-georgia",
+    slug: "supra-tbilisi",
+    name: "סופרה טביליסי",
+    imageUrl: "/restaurants/supra-tbilisi.svg",
+    cuisine: "גאורגי",
+    city: "חיפה",
+    kosher: "כשר",
+    address: "רחוב מסדה 22, חיפה",
+    parking: "חניה ברחוב, ובחניון בית הקרנות במרחק שלוש דקות הליכה.",
+    phone: "04-5550001",
+    seatingMinutes: 120,
+    personaStyle: "warm",
+    tables: tables([2, 4, 4, 6, 10], [4, 4]),
+    weeklyHours: week("12:00", "23:00", ["11:00", "15:00"], null),
+  },
+];
+
+/** Adds the extra restaurants that are not in the database yet. Never changes or deletes existing rows. */
+export async function seedExtra(prisma: PrismaClient) {
+  const added = [];
+  for (const { manager, tables, weeklyHours, ...data } of EXTRA_RESTAURANTS) {
+    if (await prisma.restaurant.findUnique({ where: { slug: data.slug } })) continue;
+    added.push(
+      await prisma.restaurant.create({
+        data: {
+          ...data,
+          menuUrl: `https://example.com/${data.slug}/menu`,
+          bookingDaysAhead: 14,
+          cancelCutoffMinutes: 120,
+          cancellationPolicyText: "ניתן לבטל או לשנות הזמנה עד שעתיים לפני מועד ההגעה.",
+          tables: { create: tables },
+          weeklyHours: { create: weeklyHours },
+          manager: { create: { email: manager, passwordHash: await bcrypt.hash(manager, 10) } },
+        },
+      }),
+    );
+  }
+  return added;
+}
+
 /** All demo restaurants, into an empty database. */
 export async function seedAll(prisma: PrismaClient) {
   return [
@@ -371,5 +474,6 @@ export async function seedAll(prisma: PrismaClient) {
     await seedBavarian(prisma),
     await seedVegetarian(prisma),
     await seedYemenite(prisma),
+    ...(await seedExtra(prisma)),
   ];
 }

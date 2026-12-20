@@ -6,3 +6,4 @@
 - `green-leaf-kitchen.jpg`: photo by Monaz Hastam from Unsplash (https://unsplash.com/photos/a-variety-of-healthy-breakfast-bowls-and-dishes-qk6EjQHVLkY), used under the Unsplash License. Placeholder for the Green Leaf Kitchen demo restaurant.
 - `mataamei-hakerem.jpg`: photo from Unsplash (https://unsplash.com/photos/1783696191689-53b68d893fa3), used under the Unsplash License. Placeholder for the Yemenite demo restaurant.
 - `bavaria-san-mia.webp`: promotional image supplied by the project owner for the Bavaria San Mia demo restaurant.
+- `casa-luna.svg`, `saffron-house.svg`, `taverna-thalassa.svg`, `supra-tbilisi.svg`: original placeholder illustrations made for this project.
