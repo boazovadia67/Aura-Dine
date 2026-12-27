@@ -5,6 +5,7 @@ import { LiveAvailability } from "@/components/LiveAvailability";
 import { VoiceCall } from "@/components/VoiceCall";
 import { publicData } from "@/lib/api";
 import { mascotFor } from "@/lib/mascot";
+import { photoCreditFor } from "@/lib/photo-credits";
 import type { RestaurantDetails } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export default async function RestaurantPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const r = await publicData<RestaurantDetails>(`/api/restaurants/${encodeURIComponent(slug)}`);
   if (!r) notFound();
+  const credit = photoCreditFor(r.imageUrl);
 
   return (
     <main className="pb-16">
@@ -67,6 +69,19 @@ export default async function RestaurantPage({ params }: { params: Promise<{ slu
 
         <AvailabilityBoard data={r.availability} />
         {r.live && <LiveAvailability url={r.live.url} slug={r.slug} sealed={r.live.sealed} />}
+
+        {credit && (
+          <p className="mt-8 text-center text-xs text-muted">
+            תמונה:{" "}
+            <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+              {credit.author}
+            </a>
+            {", "}
+            <a href={credit.licenceUrl} target="_blank" rel="noopener noreferrer" className="underline" dir="ltr">
+              {credit.licence}
+            </a>
+          </p>
+        )}
       </div>
     </main>
   );
