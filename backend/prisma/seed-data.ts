@@ -448,8 +448,9 @@ export async function seedExtra(prisma: PrismaClient) {
   for (const { manager, tables, weeklyHours, ...data } of EXTRA_RESTAURANTS) {
     const existing = await prisma.restaurant.findUnique({ where: { slug: data.slug } });
     if (existing) {
-      // Only the picture is refreshed (it used to be a placeholder); nothing else of an existing restaurant is touched.
-      if (existing.imageUrl !== data.imageUrl) {
+      // Only an old placeholder illustration is swapped for the photo; a picture a manager uploaded is kept, and
+      // nothing else of an existing restaurant is touched.
+      if (existing.imageUrl.endsWith(".svg") && existing.imageUrl !== data.imageUrl) {
         await prisma.restaurant.update({ where: { id: existing.id }, data: { imageUrl: data.imageUrl } });
       }
       continue;
