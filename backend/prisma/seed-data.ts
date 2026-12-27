@@ -380,7 +380,7 @@ export const EXTRA_RESTAURANTS = [
     manager: "admin-mexico",
     slug: "casa-luna",
     name: "Casa Luna",
-    imageUrl: "/restaurants/casa-luna.svg",
+    imageUrl: "/restaurants/casa-luna.jpg",
     cuisine: "מקסיקני",
     city: "תל אביב",
     kosher: "לא כשר",
@@ -396,7 +396,7 @@ export const EXTRA_RESTAURANTS = [
     manager: "admin-india",
     slug: "saffron-house",
     name: "Saffron House",
-    imageUrl: "/restaurants/saffron-house.svg",
+    imageUrl: "/restaurants/saffron-house.jpg",
     cuisine: "הודי",
     city: "באר שבע",
     kosher: "כשר",
@@ -412,7 +412,7 @@ export const EXTRA_RESTAURANTS = [
     manager: "admin-greece",
     slug: "taverna-thalassa",
     name: "Taverna Thalassa",
-    imageUrl: "/restaurants/taverna-thalassa.svg",
+    imageUrl: "/restaurants/taverna-thalassa.jpg",
     cuisine: "יווני",
     city: "אשדוד",
     kosher: "לא כשר",
@@ -428,7 +428,7 @@ export const EXTRA_RESTAURANTS = [
     manager: "admin-georgia",
     slug: "supra-tbilisi",
     name: "סופרה טביליסי",
-    imageUrl: "/restaurants/supra-tbilisi.svg",
+    imageUrl: "/restaurants/supra-tbilisi.jpg",
     cuisine: "גאורגי",
     city: "חיפה",
     kosher: "כשר",
@@ -446,7 +446,15 @@ export const EXTRA_RESTAURANTS = [
 export async function seedExtra(prisma: PrismaClient) {
   const added = [];
   for (const { manager, tables, weeklyHours, ...data } of EXTRA_RESTAURANTS) {
-    if (await prisma.restaurant.findUnique({ where: { slug: data.slug } })) continue;
+    const existing = await prisma.restaurant.findUnique({ where: { slug: data.slug } });
+    if (existing) {
+      // Only an old placeholder illustration is swapped for the photo; a picture a manager uploaded is kept, and
+      // nothing else of an existing restaurant is touched.
+      if (existing.imageUrl.endsWith(".svg") && existing.imageUrl !== data.imageUrl) {
+        await prisma.restaurant.update({ where: { id: existing.id }, data: { imageUrl: data.imageUrl } });
+      }
+      continue;
+    }
     added.push(
       await prisma.restaurant.create({
         data: {
