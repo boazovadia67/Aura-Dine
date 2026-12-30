@@ -58,7 +58,7 @@ Run `npm test` and `npm run typecheck` before every commit.
 ## Conventions
 
 - All user-facing text is Hebrew and RTL (`<html lang="he" dir="rtl">`). Agent replies are spoken aloud: short sentences, no markdown.
-- With `OPENAI_API_KEY` set, calls use the OpenAI Realtime voice agent (`backend/src/lib/agent/realtime.ts`): audio goes browser ↔ OpenAI over WebRTC, and tools run only on the server over a sideband WebSocket (one backend replica, since the socket lives in memory). Without the key, the Claude agent below is used.
+- With `OPENAI_API_KEY` set, calls use the OpenAI Realtime voice agent (`backend/src/lib/agent/realtime.ts`): audio goes browser ↔ OpenAI over WebRTC, and tools run only on the server over a sideband WebSocket (one backend replica, since the socket lives in memory). Without the key, the Claude agent below is used. In a Realtime call the phone number is typed into a window (`/api/call/phone`, kept in server memory) and the booking is shown on a card; `save_booking` saves exactly that card, only after the customer answered (`realtime-tools.ts`).
 - The Claude agent uses `claude-opus-5-5`, `effort: "low"`, and the server-side fallback beta. Do not send `thinking: disabled`, `budget_tokens`, or a forced `tool_choice` (all rejected by this model). Do not edit earlier messages in a stored conversation.
 - Enum-like DB fields are strings validated in TypeScript.
 - Tests delete every row, so they run against a separate Neon branch (`TEST_DATABASE_URL`); `tests/global-setup.ts` refuses the app's own database. Prisma refuses `db push --force-reset` from an AI agent.

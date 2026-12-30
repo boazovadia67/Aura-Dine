@@ -4,16 +4,33 @@
 
 export type RealtimePhase = "listening" | "thinking" | "speaking";
 
+export interface BookingDetails {
+  customerName: string;
+  phone: string;
+  dateHebrew: string;
+  time: string;
+  partySize: number;
+  area: "INSIDE" | "OUTSIDE" | "ANY";
+}
+
+/** What the server asks the call screen to show, taken from its tool results. */
+export type ScreenRequest = { ui: "phone" } | { ui: "summary"; details: BookingDetails } | { ui: "saved" };
+
 export interface RealtimeCall {
   close(): void;
+  /** Tells the agent, as the customer, about something done on screen. */
+  say(text: string): void;
+  setMuted(muted: boolean): void;
 }
 
 const GOODBYE_TIMEOUT_MS = 8000;
 
 export async function connectRealtime(opts: {
   microphone: MediaStream;
+  greeting: string;
   exchange: (offerSdp: string) => Promise<string>;
   onPhase: (phase: RealtimePhase) => void;
+  onScreen: (request: ScreenRequest) => void;
   onEnd: () => void; // the agent said goodbye
   onLost: () => void; // the connection dropped
 }): Promise<RealtimeCall> {
@@ -23,6 +40,8 @@ export async function connectRealtime(opts: {
   let closed = false;
   let ending = false;
   let speaking = false;
+  let responding = false; // only one response may run at a time
+  let pending: string | null = null;
   let endTimer: ReturnType<typeof setTimeout> | undefined;
 
   const close = () => {
@@ -51,7 +70,16 @@ export async function connectRealtime(opts: {
   opts.microphone.getTracks().forEach((t) => pc.addTrack(t, opts.microphone));
 
   const channel = pc.createDataChannel("oai-events");
-  channel.onopen = () => channel.send(JSON.stringify({ type: "response.create" })); // the greeting
+  // The greeting says this is a digital assistant, so ask for it word for word instead of leaving it to the prompt.
+  const instructions = `אמור בעברית, מילה במילה ובלי להוסיף דבר: "${opts.greeting}"`;
+  channel.onopen = () => channel.send(JSON.stringify({ type: "response.create", response: { instructions, tool_choice: "none" } }));
+  const send = (text: string) => {
+    if (closed || channel.readyState !== "open") return;
+    if (speaking) channel.send(JSON.stringify({ type: "output_audio_buffer.clear" })); // the customer already moved on
+    channel.send(JSON.stringify({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text }] } }));
+    channel.send(JSON.stringify({ type: "response.create" }));
+    responding = true;
+  };
   channel.onclose = () => {
     if (closed) return;
     close();
@@ -61,8 +89,15 @@ export async function connectRealtime(opts: {
   channel.onmessage = (message) => {
     const event = JSON.parse(message.data);
     if (event.type === "input_audio_buffer.speech_started") opts.onPhase("listening");
-    else if (event.type === "response.created") opts.onPhase("thinking");
-    else if (event.type === "output_audio_buffer.started") {
+    else if (event.type === "response.created") {
+      responding = true;
+      opts.onPhase("thinking");
+    } else if ((event.type === "conversation.item.added" || event.type === "conversation.item.created") && event.item?.type === "function_call_output") {
+      try {
+        const result = JSON.parse(event.item.output);
+        if (result.ui) opts.onScreen(result);
+      } catch {}
+    } else if (event.type === "output_audio_buffer.started") {
       speaking = true;
       opts.onPhase("speaking");
     } else if (event.type === "output_audio_buffer.stopped" || event.type === "output_audio_buffer.cleared") {
@@ -70,6 +105,12 @@ export async function connectRealtime(opts: {
       if (ending) finish();
       else opts.onPhase("listening");
     } else if (event.type === "response.done") {
+      responding = false;
+      if (pending !== null) {
+        const text = pending;
+        pending = null;
+        send(text);
+      }
       const output: { type: string; name?: string }[] = event.response?.output ?? [];
       if (output.some((o) => o.type === "function_call" && o.name === "end_call")) {
         ending = true;
@@ -88,5 +129,12 @@ export async function connectRealtime(opts: {
     close();
     throw e;
   }
-  return { close };
+  return {
+    close,
+    say: (text) => {
+      if (responding) pending = text;
+      else send(text);
+    },
+    setMuted: (muted) => opts.microphone.getAudioTracks().forEach((t) => (t.enabled = !muted)),
+  };
 }
