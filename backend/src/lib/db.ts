@@ -10,6 +10,10 @@ function makeClient() {
     adapter: new PrismaPg({
       connectionString: url.replace("sslmode=require", "sslmode=verify-full"),
       connectionTimeoutMillis: 15_000, // a suspended Neon compute needs a moment to wake
+      // Opening a connection takes about a second, and pg drops idle ones after 10s by default. In a call the
+      // tools run further apart than that, so every one of them would wait.
+      idleTimeoutMillis: 5 * 60_000,
+      keepAlive: true,
     }),
   });
 }
