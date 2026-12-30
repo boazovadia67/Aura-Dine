@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { connectRealtime, type RealtimeCall } from "@/lib/voice/realtime";
+import { DetailsCard, PhoneWindow } from "@/components/CallCards";
+import { connectRealtime, type BookingDetails, type RealtimeCall } from "@/lib/voice/realtime";
 import { createRecognizer, isSpeechRecognitionSupported, SttError, type Recognizer } from "@/lib/voice/stt";
 import { createSpeaker, type Speaker } from "@/lib/voice/tts";
 
@@ -52,6 +53,8 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
   const [noHebrewVoice, setNoHebrewVoice] = useState(false);
   const [bookings, setBookings] = useState<SavedBooking[] | null>(null);
   const [endNote, setEndNote] = useState<string | null>(null);
+  const [askPhone, setAskPhone] = useState(false);
+  const [details, setDetails] = useState<BookingDetails | null>(null); // shown for approval, not saved yet
 
   const active = useRef(false);
   const sessionId = useRef<string | null>(null);
@@ -68,6 +71,8 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
     realtime.current = null;
     recognizer.current?.abort();
     speaker.current?.cancel();
+    setAskPhone(false);
+    setDetails(null);
     setPhase("ending");
     let saved: SavedBooking[] | null = null;
     if (sessionId.current) {
@@ -144,6 +149,8 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
     setOpen(true);
     setBookings(null);
     setEndNote(null);
+    setAskPhone(false);
+    setDetails(null);
     // Unlock speech output while we still hold the click's user activation.
     try {
       speechSynthesis.speak(new SpeechSynthesisUtterance(""));
@@ -165,9 +172,18 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
         setNoHebrewVoice(false);
         const call = await connectRealtime({
           microphone,
+          greeting: s.greeting,
           // one attempt only: a second offer for the same session is refused
           exchange: async (sdp) => (await postJson<{ sdp: string }>("/api/call/sdp", { sessionId: s.sessionId, sdp }, 0)).sdp,
           onPhase: (p) => active.current && setPhase(p),
+          onScreen: (request) => {
+            if (!active.current) return;
+            if (request.ui === "phone") {
+              realtime.current?.setMuted(true); // typing sounds must not count as speech
+              setDetails(null);
+              setAskPhone(true);
+            } else setDetails(request.ui === "summary" ? request.details : null);
+          },
           onEnd: () => void finish(),
           onLost: () => void finish("השיחה נקטעה בגלל בעיית תקשורת."),
         });
@@ -212,6 +228,30 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
     };
   }, []);
 
+  const closePhone = (message: string) => {
+    setAskPhone(false);
+    realtime.current?.setMuted(false);
+    realtime.current?.say(message);
+    dialogRef.current?.focus();
+  };
+
+  /** Returns an error to show in the window, or null when the number was accepted. */
+  const submitPhone = async (phone: string): Promise<string | null> => {
+    try {
+      const res = await fetch("/api/call/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: sessionId.current, phone }),
+      });
+      if (res.status === 422) return "המספר לא תקין. בדקו אותו ונסו שוב.";
+      if (!res.ok) return "לא הצלחנו לשמור את המספר. נסו שוב.";
+    } catch {
+      return "לא הצלחנו לשמור את המספר. נסו שוב.";
+    }
+    closePhone("הזנתי את מספר הטלפון בחלונית.");
+    return null;
+  };
+
   const close = () => {
     setOpen(false);
     setPhase("idle");
@@ -244,14 +284,28 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand-deep px-6 text-cream" ref={dialogRef} tabIndex={-1} onKeyDown={onDialogKey} role="dialog" aria-modal="true" aria-label={`שיחה עם ${restaurantName}`}>
-          <h2 className="mb-12 text-center text-2xl font-semibold">{restaurantName}</h2>
+        <div className="fixed inset-0 z-50 flex flex-col items-center [justify-content:safe_center] overflow-y-auto bg-brand-deep px-6 py-6 text-cream" ref={dialogRef} tabIndex={-1} onKeyDown={onDialogKey} role="dialog" aria-modal="true" aria-label={`שיחה עם ${restaurantName}`}>
+          <h2 className={`${askPhone || details ? "mb-6" : "mb-12"} text-center text-2xl font-semibold`}>{restaurantName}</h2>
 
           {(inCall || phase === "ending") && (
             <>
-              <Aura phase={phase} />
-              <p className="mt-10 h-6 text-lg text-cream/80" aria-live="polite">
-                {phase === "mic" ? "מבקשים גישה למיקרופון…" : STATUS[phase]}
+              {askPhone ? (
+                <PhoneWindow onSubmit={submitPhone} onSkip={() => closePhone("אני לא יכול להקליד את המספר בחלונית.")} />
+              ) : details ? (
+                <DetailsCard
+                  details={details}
+                  onApprove={() => realtime.current?.say("מאשר, כל הפרטים נכונים.")}
+                  onChangePhone={() => {
+                    realtime.current?.setMuted(true);
+                    setDetails(null);
+                    setAskPhone(true);
+                  }}
+                />
+              ) : (
+                <Aura phase={phase} />
+              )}
+              <p className={`${askPhone || details ? "mt-5" : "mt-10"} h-6 text-lg text-cream/80`} aria-live="polite">
+                {phase === "mic" ? "מבקשים גישה למיקרופון…" : askPhone ? "המיקרופון מושתק בזמן ההקלדה" : STATUS[phase]}
               </p>
               {noHebrewVoice && (
                 <p className="mt-2 max-w-sm text-center text-sm text-amber-300">
@@ -262,7 +316,7 @@ export function VoiceCall({ slug, restaurantName, onBrand = false }: { slug: str
                 type="button"
                 onClick={() => finish()}
                 disabled={phase === "ending"}
-                className="mt-14 flex items-center gap-2 rounded-full bg-red-600 px-8 py-4 text-lg font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className={`${askPhone || details ? "mt-6" : "mt-14"} flex items-center gap-2 rounded-full bg-red-600 px-8 py-4 text-lg font-semibold text-white transition hover:bg-red-700 disabled:opacity-60`}
               >
                 <HangUpIcon />
                 סיום שיחה

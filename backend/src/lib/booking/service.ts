@@ -9,7 +9,7 @@ import {
   bookingUpdatedSms,
   menuLinkSms,
 } from "../sms/templates";
-import { HEBREW_WEEKDAYS, addDays, hebrewDate, toLocal, weekdayOf, zonedToUtc } from "../time";
+import { HEBREW_WEEKDAYS, addDays, hebrewDate, isValidDate, toLocal, weekdayOf, zonedToUtc } from "../time";
 import {
   availableTimes,
   candidateTables,
@@ -151,8 +151,11 @@ export type AvailabilityResult = { ok: true; available: true; date: string; time
 
 export async function checkAvailability(q: AvailabilityQuery): Promise<AvailabilityResult> {
   const now = q.now ?? new Date();
-  const { rules } = await loadRules(q.restaurantId);
-  const tables = await loadTables(q.restaurantId);
+  const [{ rules }, tables, busy] = await Promise.all([
+    loadRules(q.restaurantId),
+    loadTables(q.restaurantId),
+    isValidDate(q.date) ? loadBusy(q.restaurantId, q.date, q.excludeBookingId) : (new Map() as BusyMap),
+  ]);
   const max = maxTableSize(tables, q.area);
   if (!Number.isInteger(q.partySize) || q.partySize < 1) return { ok: false, reason: "invalid_party_size" };
 
@@ -164,7 +167,6 @@ export async function checkAvailability(q: AvailabilityQuery): Promise<Availabil
   if (q.partySize > max) {
     return { ok: false, reason: "party_too_large", detail: `השולחן הגדול ביותר${q.area === "ANY" ? "" : " באזור זה"} מתאים ל-${max} סועדים` };
   }
-  const busy = await loadBusy(q.restaurantId, q.date, q.excludeBookingId);
   if (!reason) {
     const start = zonedToUtc(q.date, q.time);
     if (candidateTables(tables, busy, q.partySize, q.area, start, rules.seatingMinutes).length > 0) {
@@ -442,16 +444,17 @@ export async function availabilityOverview(
   opts: { days?: number; now?: Date } = {},
 ): Promise<AvailabilityOverview> {
   const now = opts.now ?? new Date();
-  const { rules } = await loadRules(restaurantId);
-  const tables = await loadTables(restaurantId);
+  const [{ rules }, tables] = await Promise.all([loadRules(restaurantId), loadTables(restaurantId)]);
   const days = Math.min(opts.days ?? 7, rules.bookingDaysAhead + 1);
   const biggest = Math.max(0, ...tables.map((t) => t.seats));
   const partySizes = [2, 4, 6, 8].filter((p) => p <= biggest);
   const today = toLocal(now).date;
+  const dates = Array.from({ length: days }, (_, i) => addDays(today, i));
+  // all days at once: one after the other made the restaurant page take seconds to open
+  const busyByDay = await Promise.all(dates.map((date) => (hoursFor(rules, date) ? loadBusy(restaurantId, date) : null)));
 
   const out: DayAvailability[] = [];
-  for (let i = 0; i < days; i++) {
-    const date = addDays(today, i);
+  for (const [i, date] of dates.entries()) {
     const [, m, d] = date.split("-").map(Number);
     const base = {
       date,
@@ -459,11 +462,11 @@ export async function availabilityOverview(
       dateLabel: `${d}.${m}`,
     };
     const h = hoursFor(rules, date);
-    if (!h) {
+    const busy = busyByDay[i];
+    if (!h || !busy) {
       out.push({ ...base, closed: true, hours: null, byParty: {} });
       continue;
     }
-    const busy = await loadBusy(restaurantId, date);
     const byParty: DayAvailability["byParty"] = {};
     for (const p of partySizes) {
       byParty[p] = {

@@ -3,10 +3,11 @@
 // restaurant of the server-side call session (§18), and only the database decides what was saved.
 import WebSocket from "ws";
 import { isOpenAt } from "../booking/engine";
-import { loadRules } from "../booking/service";
+import { loadRules, normalizePhone } from "../booking/service";
 import { prisma } from "../db";
 import { buildSystemPrompt, greetingFor, turnContext } from "./prompt";
-import { runTool, toolDefinitions, type ToolEffects } from "./tools";
+import { realtimeToolDefinitions, runRealtimeTool, type CallState } from "./realtime-tools";
+import type { ToolEffects } from "./tools";
 
 export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1";
 const MAX_CALL_MS = 10 * 60_000; // a forgotten tab must not keep spending
@@ -17,20 +18,20 @@ export function realtimeEnabled() {
 
 export async function sessionConfig(restaurantId: string, now = new Date()) {
   const { rules, restaurant } = await loadRules(restaurantId);
-  const instructions = `${buildSystemPrompt(restaurant)}
+  const instructions = `${buildSystemPrompt(restaurant, { screen: true })}
 
 # שיחה קולית חיה
 אתה שומע את הלקוח ומדבר בקול. המשפט הראשון שלך בשיחה, מילה במילה: "${greetingFor(restaurant.name)}"
-מספרי טלפון ושעות חזור עליהם ספרה אחר ספרה כדי לוודא ששמעת נכון.
+לפני הפעלת כלי אל תודיע שאתה בודק. פשוט הפעל אותו.
 
 ${turnContext(now, isOpenAt(rules, now), rules.bookingDaysAhead)}`;
   return {
     type: "realtime",
     model: REALTIME_MODEL,
     instructions,
-    tools: toolDefinitions().map((t) => ({ type: "function", name: t.name, description: t.description, parameters: t.input_schema })),
+    tools: realtimeToolDefinitions(),
     audio: {
-      input: { transcription: { model: "gpt-4o-transcribe", language: "he" }, turn_detection: { type: "semantic_vad" } },
+      input: { transcription: { model: "gpt-4o-transcribe", language: "he" }, turn_detection: { type: "semantic_vad", eagerness: "high" } },
       output: { voice: "marin" },
     },
   };
@@ -38,6 +39,7 @@ ${turnContext(now, isOpenAt(rules, now), rules.bookingDaysAhead)}`;
 
 interface ServerEvent {
   type: string;
+  item?: { role?: string };
   response?: { output?: { type: string; name?: string; call_id?: string; arguments?: string }[] };
   error?: unknown;
 }
@@ -45,11 +47,12 @@ interface ServerEvent {
 /** Runs the tools a finished response asked for and hands the results back to the model. */
 export async function handleServerEvent(
   event: ServerEvent,
-  call: { restaurantId: string; callSessionId: string },
+  call: { restaurantId: string; callSessionId: string; state: CallState },
   send: (message: object) => void,
   now = new Date(),
 ) {
   if (event.type === "error") return console.error("realtime error", event.error);
+  if (event.item?.role === "user") call.state.answered = true; // speech, or a button on the card
   if (event.type !== "response.done") return;
   const calls = (event.response?.output ?? []).filter((item) => item.type === "function_call");
   if (calls.length === 0) return;
@@ -60,14 +63,26 @@ export async function handleServerEvent(
     try {
       input = JSON.parse(item.arguments || "{}");
     } catch {}
-    const result = await runTool(item.name ?? "", input, { ...call, now }, effects);
+    const { state, ...ids } = call;
+    const result = await runRealtimeTool(item.name ?? "", input, { ...ids, now }, effects, state);
     send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: item.call_id, output: result.content } });
   }
-  // after end_call the goodbye was already said
-  if (!effects.endCall) send({ type: "response.create" });
+  // after end_call the goodbye was already said, and after request_phone we wait for the customer to type
+  if (!effects.endCall && !calls.some((c) => c.name === "request_phone")) send({ type: "response.create" });
 }
 
-const active = new Map<string, { callId: string; socket: WebSocket; timer: NodeJS.Timeout }>();
+const active = new Map<string, { callId: string; socket: WebSocket; timer: NodeJS.Timeout; state: CallState }>();
+
+/** Keeps the number the customer typed during a live call. */
+export function setCallPhone(callSessionId: string, raw: string): "ok" | "invalid_phone" | "no_call" {
+  const call = active.get(callSessionId);
+  if (!call) return "no_call";
+  const phone = normalizePhone(raw);
+  if (!phone) return "invalid_phone";
+  call.state.phone = phone;
+  call.state.summary = undefined; // a card with the old number can no longer be saved
+  return "ok";
+}
 
 const authorization = () => ({ Authorization: `Bearer ${process.env.OPENAI_API_KEY}` });
 
@@ -104,14 +119,15 @@ function attach(session: { id: string; restaurantId: string }, callId: string) {
       handshakeTimeout: 10_000,
     });
     const send = (message: object) => socket.send(JSON.stringify(message));
+    const state: CallState = {};
     let queue = Promise.resolve(); // tools run one response at a time, in order
     socket.on("message", (data) => {
       queue = queue
-        .then(() => handleServerEvent(JSON.parse(data.toString()), { restaurantId: session.restaurantId, callSessionId: session.id }, send))
+        .then(() => handleServerEvent(JSON.parse(data.toString()), { restaurantId: session.restaurantId, callSessionId: session.id, state }, send))
         .catch((e) => console.error("realtime event failed", e));
     });
     socket.once("open", () => {
-      active.set(session.id, { callId, socket, timer: setTimeout(() => void endRealtimeCall(session.id), MAX_CALL_MS) });
+      active.set(session.id, { callId, socket, state, timer: setTimeout(() => void endRealtimeCall(session.id), MAX_CALL_MS) });
       resolve();
     });
     socket.on("error", (e) => {
